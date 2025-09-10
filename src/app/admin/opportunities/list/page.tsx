@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { supabase } from "../../../lib/supabaseClient";
+import { getOpportunityCount } from "../../../lib/mockData";
 import Link from "next/link";
 
 type Opportunity = {
@@ -294,6 +295,9 @@ export default function OpportunitiesListPage() {
             <h1 className="text-3xl font-bold text-gray-900">All Opportunities</h1>
             <p className="mt-1 text-sm text-gray-600">
               Complete listing of all opportunities ({filteredOpportunities.length} of {opportunities.length})
+            </p>
+            <p className="text-xs text-gray-500">
+              Storage count: {getOpportunityCount()} opportunities in database
             </p>
           </div>
           <div className="flex items-center gap-4">

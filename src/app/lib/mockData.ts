@@ -1,46 +1,85 @@
-// Mock data store for demo functionality
-let mockOpportunities: any[] = [
-  {
-    id: '1',
-    source: 'sam.gov',
-    source_record_id: 'DEMO001',
-    title: 'IT Services Contract',
-    type: 'rfp',
-    status: 'open',
-    organization_name: 'Department of Defense',
-    agency: 'DOD',
-    amount_min: 50000,
-    amount_max: 500000,
-    due_at: '2024-12-31T23:59:59Z',
-    created_at: '2024-01-01T00:00:00Z',
-    updated_at: '2024-01-15T10:30:00Z',
-    is_public: true,
-    summary: 'Comprehensive IT services and support contract for government operations.',
-    naics_codes: ['541511', '541512'],
-    states: ['CA', 'NY', 'TX'],
-    set_asides: ['SDB', 'WOSB']
-  },
-  {
-    id: '2',
-    source: 'grants.gov',
-    source_record_id: 'DEMO002',
-    title: 'Research Grant Program',
-    type: 'grant',
-    status: 'open',
-    organization_name: 'National Science Foundation',
-    agency: 'NSF',
-    amount_min: 100000,
-    amount_max: 1000000,
-    due_at: '2024-11-30T23:59:59Z',
-    created_at: '2024-01-01T00:00:00Z',
-    updated_at: '2024-01-10T14:20:00Z',
-    is_public: true,
-    summary: 'Funding opportunity for advanced research in technology and innovation.',
-    naics_codes: ['541715'],
-    states: ['MA', 'CA'],
-    set_asides: []
+// Persistent mock data store using localStorage for demo functionality
+const STORAGE_KEY = 'bidlens_opportunities';
+
+// Initialize with default data if localStorage is empty
+const getInitialOpportunities = () => {
+  if (typeof window !== 'undefined') {
+    const stored = localStorage.getItem(STORAGE_KEY);
+    if (stored) {
+      try {
+        return JSON.parse(stored);
+      } catch (e) {
+        console.error('Error parsing stored opportunities:', e);
+      }
+    }
   }
-];
+  
+  return [
+    {
+      id: '1',
+      source: 'sam.gov',
+      source_record_id: 'DEMO001',
+      title: 'IT Services Contract',
+      type: 'rfp',
+      status: 'open',
+      organization_name: 'Department of Defense',
+      agency: 'DOD',
+      amount_min: 50000,
+      amount_max: 500000,
+      due_at: '2024-12-31T23:59:59Z',
+      created_at: '2024-01-01T00:00:00Z',
+      updated_at: '2024-01-15T10:30:00Z',
+      is_public: true,
+      summary: 'Comprehensive IT services and support contract for government operations.',
+      naics_codes: ['541511', '541512'],
+      states: ['CA', 'NY', 'TX'],
+      set_asides: ['SDB', 'WOSB']
+    },
+    {
+      id: '2',
+      source: 'grants.gov',
+      source_record_id: 'DEMO002',
+      title: 'Research Grant Program',
+      type: 'grant',
+      status: 'open',
+      organization_name: 'National Science Foundation',
+      agency: 'NSF',
+      amount_min: 100000,
+      amount_max: 1000000,
+      due_at: '2024-11-30T23:59:59Z',
+      created_at: '2024-01-01T00:00:00Z',
+      updated_at: '2024-01-10T14:20:00Z',
+      is_public: true,
+      summary: 'Funding opportunity for advanced research in technology and innovation.',
+      naics_codes: ['541715'],
+      states: ['MA', 'CA'],
+      set_asides: []
+    }
+  ];
+};
+
+let mockOpportunities: any[] = getInitialOpportunities();
+
+// Save to localStorage whenever data changes
+const saveOpportunities = () => {
+  if (typeof window !== 'undefined') {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(mockOpportunities));
+  }
+};
+
+// Refresh data from localStorage
+const refreshOpportunities = () => {
+  if (typeof window !== 'undefined') {
+    const stored = localStorage.getItem(STORAGE_KEY);
+    if (stored) {
+      try {
+        mockOpportunities = JSON.parse(stored);
+      } catch (e) {
+        console.error('Error parsing stored opportunities:', e);
+      }
+    }
+  }
+};
 
 let mockOrganizations: any[] = [
   {
@@ -84,6 +123,7 @@ export const mockAPI = {
         limit: (count: number) => ({
           then: (callback: (result: any) => void) => {
             setTimeout(() => {
+              refreshOpportunities(); // Refresh from localStorage
               callback({ data: mockOpportunities, error: null });
             }, 500); // Simulate network delay
           }
@@ -91,6 +131,7 @@ export const mockAPI = {
       }),
       then: (callback: (result: any) => void) => {
         setTimeout(() => {
+          refreshOpportunities(); // Refresh from localStorage
           callback({ data: mockOpportunities, error: null });
         }, 300);
       },
@@ -134,6 +175,7 @@ export const mockAPI = {
             sectors: Array.isArray(record.sectors) ? record.sectors : []
           }));
           mockOpportunities.push(...newRecords);
+          saveOpportunities(); // Persist to localStorage
           callback({ data: newRecords, error: null });
         }, 800);
       }
@@ -145,6 +187,7 @@ export const mockAPI = {
             const index = mockOpportunities.findIndex(item => item[column] === value);
             if (index !== -1) {
               mockOpportunities[index] = { ...mockOpportunities[index], ...updates, updated_at: new Date().toISOString() };
+              saveOpportunities(); // Persist to localStorage
               callback({ data: [mockOpportunities[index]], error: null });
             } else {
               callback({ data: null, error: { message: 'Record not found' } });
@@ -160,6 +203,7 @@ export const mockAPI = {
             const index = mockOpportunities.findIndex(item => item[column] === value);
             if (index !== -1) {
               mockOpportunities.splice(index, 1);
+              saveOpportunities(); // Persist to localStorage
               callback({ data: null, error: null });
             } else {
               callback({ data: null, error: { message: 'Record not found' } });
@@ -171,6 +215,7 @@ export const mockAPI = {
         then: (callback: (result: any) => void) => {
           setTimeout(() => {
             mockOpportunities = [];
+            saveOpportunities(); // Persist to localStorage
             callback({ data: null, error: null });
           }, 600);
         }
@@ -341,8 +386,25 @@ export const mockAPI = {
   }
 };
 
-export const getMockData = () => ({
-  opportunities: [...mockOpportunities],
-  organizations: [...mockOrganizations],
-  documents: [...mockDocuments]
-});
+export const getMockData = () => {
+  refreshOpportunities(); // Always get latest data
+  return {
+    opportunities: [...mockOpportunities],
+    organizations: [...mockOrganizations],
+    documents: [...mockDocuments]
+  };
+};
+
+// Export function to get current opportunity count
+export const getOpportunityCount = () => {
+  refreshOpportunities();
+  return mockOpportunities.length;
+};
+
+// Clear storage for debugging
+export const clearStorage = () => {
+  if (typeof window !== 'undefined') {
+    localStorage.removeItem(STORAGE_KEY);
+    mockOpportunities = getInitialOpportunities();
+  }
+};
